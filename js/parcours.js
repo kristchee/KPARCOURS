@@ -13,8 +13,8 @@ if (window.gsap) gsap.defaults({ ease: 'power3.out', duration: .5 });
     { m: 24, n: 'CDI signé', tag: 'Sortie : emploi durable', f: [3, 3, 3], c: 91, a: 'Prendre des nouvelles après la sortie', ok: 1 }
   ];
   const freins = ['Mobilité', 'Logement', 'Accès au numérique'], etats = ['Identifié', 'En cours', 'Partiellement résolu', 'Résolu'];
-  const svg = $('#land'), scene = $('#scene'), route = $('#R'), L = route.getTotalLength(), H = 690;
-  const N = 150, P = [], half = t => 15 - 8 * t;
+  const svg = $('#land'), scene = $('#scene'), route = $('#R'), L = route.getTotalLength(), H = 295;
+  const N = 150, P = [], half = t => 10 - 5 * t;
   for (let i = 0; i <= N; i++) {
     const t = i / N, a = route.getPointAtLength(Math.max(0, t * L - 1)), b = route.getPointAtLength(Math.min(L, t * L + 1)), p = route.getPointAtLength(t * L);
     const d = Math.hypot(b.x - a.x, b.y - a.y) || 1;
@@ -37,16 +37,17 @@ if (window.gsap) gsap.defaults({ ease: 'power3.out', duration: .5 });
 
   const camera = x => {
     const r = W / Hp; let w, h, x0, y0;
-    if (r >= 1600 / H) { w = 1600; h = 1600 / r; x0 = 0; y0 = H - h; }
+    if (r >= 1600 / H) { w = 1600; h = 1600 / r; x0 = 0; y0 = (H - h) / 2; }
     else { h = H; w = H * r; y0 = 0; x0 = Math.min(1600 - w, Math.max(0, x - w / 2)); }
     svg.setAttribute('viewBox', `${x0} ${y0} ${w} ${h}`);
     return { x0, y0, k: W / w };
   };
   const swap = (el, txt) => {
+    if (!calm) { el.textMotion?.kill(); gsap.set(el,{opacity:1,y:0}); }
     if (el.textContent === txt) return;
     if (calm || cur < 0) { el.textContent = txt; return; }
     gsap.killTweensOf(el);
-    gsap.timeline().to(el, { opacity: 0, y: -4, duration: .12, ease: 'power1.in' }).add(() => { el.textContent = txt; }).fromTo(el, { opacity: 0, y: 5 }, { opacity: 1, y: 0, duration: .28 });
+    el.textMotion = gsap.timeline().to(el, { opacity: 0, y: -4, duration: .12, ease: 'power1.in' }).add(() => { el.textContent = txt; }).fromTo(el, { opacity: 0, y: 5 }, { opacity: 1, y: 0, duration: .28 });
   };
   const draw = () => {
     const m = state.m, t = m / 24, p = at(t), c = camera(p.x), s = 1.25 - .4 * t;
@@ -55,13 +56,12 @@ if (window.gsap) gsap.defaults({ ease: 'power3.out', duration: .5 });
     $('#walker').setAttribute('transform', `translate(${p.x} ${p.y}) scale(${s})`);
     $('#legf').setAttribute('transform', `rotate(${w} 0 -24)`); $('#legb').setAttribute('transform', `rotate(${-w} 0 -24)`);
     $('#armf').setAttribute('transform', `rotate(${-w} 1 -43)`); $('#armb').setAttribute('transform', `rotate(${w} 0 -44)`);
-    $('#sun').setAttribute('transform', `translate(0 ${70 - 110 * t})`);
-    $('#clouds').setAttribute('transform', `translate(${-60 * t} 0)`);
-    $('#far').setAttribute('transform', `translate(${-22 * t} 0)`); $('#mid').setAttribute('transform', `translate(${-10 * t} 0)`);
     let i = 0; etapes.forEach((e, k) => { if (m >= e.m - .01) i = k; });
     pins.forEach((b, k) => {
       const q = at(etapes[k].m / 24), x = (q.x - c.x0) * c.k, y = (q.y - c.y0) * c.k;
       b.style.transform = `translate(${x}px,${y}px)`;
+      const clipped = x < 51 || x > W - 51;
+      b.style.visibility = clipped ? 'hidden' : 'visible';
       b.classList.toggle('done', m >= etapes[k].m - .01); b.classList.toggle('on', k === i);
       b.setAttribute('aria-pressed', k === i);
     });
@@ -80,7 +80,7 @@ if (window.gsap) gsap.defaults({ ease: 'power3.out', duration: .5 });
   const ro = new ResizeObserver(size); ro.observe(scene); size();
 
   const play = $('#play'); let tw = null;
-  const icon = on => { play.innerHTML = ico(on ? 'pause' : 'play'); play.setAttribute('aria-label', on ? 'Mettre en pause' : 'Lire le parcours'); };
+  const icon = on => { play.innerHTML = ico(on ? 'pause' : 'play'); play.setAttribute('aria-label', on ? 'Mettre en pause' : calm ? 'Afficher l’étape suivante' : 'Lire le parcours'); };
   const stop = () => { if (tw) tw.kill(); tw = null; icon(false); };
   const go = (m, d, ease = 'power2.inOut') => {
     stop(); if (calm) { state.m = m; draw(); return; }
@@ -88,8 +88,19 @@ if (window.gsap) gsap.defaults({ ease: 'power3.out', duration: .5 });
   };
   range.addEventListener('input', () => { stop(); state.m = +range.value; draw(); });
   pins.forEach((b, k) => b.addEventListener('click', () => go(etapes[k].m, .5 + Math.abs(etapes[k].m - state.m) * .07)));
-  play.addEventListener('click', () => { if (tw) return stop(); if (state.m > 23.9) { state.m = 0; draw(); } go(24, (24 - state.m) * .42 + .4, 'none'); });
-  if (!calm) { state.m = 0; draw(); gsap.delayedCall(.35, () => { if (!tw && state.m === 0) go(12, 3.6); }); }
+  play.addEventListener('click', () => { if (tw) return stop(); if (state.m > 23.9) { state.m = 0; draw(); } if (calm) return go(etapes.find(e => e.m > state.m)?.m ?? 0, 0); go(24, (24 - state.m) * .42 + .4, 'none'); });
+  if (!calm) {
+    gsap.from('.pitch > *, .fiche', { y: 14, opacity: .25, stagger: .07, duration: .65, clearProps: 'transform,opacity' });
+    state.m = 0; draw(); go(12, 3.8);
+  }
+  if (calm) play.setAttribute('aria-label','Afficher l’étape suivante');
+  const header = $('.top');
+  const scrolled = () => header.classList.toggle('scrolled', scrollY > 26);
+  addEventListener('scroll', scrolled, {passive:true}); scrolled();
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.bar')) close();
+    if (e.target.closest('[data-start]')) stop();
+  });
 
   const bg = $('#burger'), menu = $('#menu'), close = () => { menu.classList.remove('open'); bg.setAttribute('aria-expanded', false); };
   bg.addEventListener('click', () => bg.setAttribute('aria-expanded', menu.classList.toggle('open')));

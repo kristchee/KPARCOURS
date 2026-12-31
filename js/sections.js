@@ -50,6 +50,15 @@
   const role = (n, focus) => {
     $('#rtabs').innerHTML = roles.map((r, i) => `<button role="tab" id="ro-${i}" aria-controls="rpan" aria-selected="${i === n}" tabindex="${i === n ? 0 : -1}">${r[0]}</button>`).join('');
     const r = roles[n]; $('#rpan').setAttribute('aria-labelledby', 'ro-' + n); $('#r-h').textContent = r[1]; $('#r-p').textContent = r[2];
+    const [label, step] = [
+      ['Ouvrir le dossier de Lina', 1], ['Tester la grille de compétences', null],
+      ['Essayer la signature', 3], ['Comparer deux bilans', 4], ['Essayer l’auto-évaluation', null]
+    ][n];
+    const action = $('#role-action');
+    action.innerHTML = label + ico('arrow-right');
+    action.href = step == null ? '#evaluation' : '#demo';
+    if (step == null) delete action.dataset.start;
+    else action.dataset.start = step;
     rows.forEach((d, i) => { d.dataset.n = r[3][i]; d.querySelector('b').textContent = niv[r[3][i]]; });
     if (focus) { $('#ro-' + n).focus({ preventScroll: true }); if (!calm) gsap.fromTo(['#r-h', '#r-p'], { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: .35, stagger: .05 }); }
   };
@@ -75,7 +84,7 @@
   $('#sujets').innerHTML = suj.map((s, i) => `<input type="checkbox" id="s-${i}" ${pris.has(i) ? 'checked' : ''}><label for="s-${i}">${s}</label>`).join('');
   const mail = () => {
     const n = $('#c-nom').value.trim(), l = suj.filter((_, i) => $('#s-' + i).checked), obj = 'Présentation de KParcours' + (n ? ' pour ' + n : '');
-    const txt = `Bonjour,\n\nNous sommes ${n ? n + ', ' : 'une structure de type '}${$('#c-type').value.toLowerCase()}, et nous aimerions découvrir KParcours en visio.\n\n${l.length ? 'Nous voudrions voir en priorité :\n' + l.map(x => '- ' + x).join('\n') + '\n\n' : ''}Merci de nous proposer un créneau.`;
+    const txt = `Bonjour,\n\nNous sommes ${n ? n + ', ' : 'une structure de type '}${$('#c-type').value.toLowerCase()}, et nous aimerions découvrir KParcours en visio.\n\n${l.length ? 'Nous voudrions voir en priorité :\n' + l.map(x => '- ' + x).join('\n') + '\n\n' : ''}${$('#c-dispo').value.trim() ? 'Nos disponibilités pour la visio sont les suivantes : ' + $('#c-dispo').value.trim() + '\n\n' : ''}Merci de nous proposer un créneau.`;
     $('#m-obj').textContent = obj; $('#m-body').textContent = txt;
     $('#m-send').href = `mailto:contact@kamali.fr?subject=${encodeURIComponent(obj)}&body=${encodeURIComponent(txt)}`;
     return `À : contact@kamali.fr\nObjet : ${obj}\n\n${txt}`;

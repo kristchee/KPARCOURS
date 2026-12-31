@@ -44,7 +44,7 @@
     suivi: () => {
       const g = S.gens[S.sel];
       return `<div class="outils"><label class="find">${ico('search')}<input id="q" type="search" placeholder="Rechercher un salarié, un métier" aria-label="Rechercher un salarié, un métier" value="${esc(S.q)}"></label><select id="tri" aria-label="Trier la liste"><option value="prio">Priorité d’abord</option><option value="agr">Fin d’agrément la plus proche</option><option value="anc">Dernier entretien le plus ancien</option></select></div>
-      <div class="duo suivi"><ul class="gens" id="gens"></ul><div class="card dossier"><header><b class="ava">${ini(g.n)}</b><div><h4>${g.n}</h4><span>${g.j}. Référent : ${g.r}</span></div></header>
+      <div class="duo suivi"><ul class="gens" id="gens"></ul><div class="card dossier"><header>${S.sel === 0 ? '<img class="ava" src="images/lina.webp" alt="">' : `<b class="ava">${ini(g.n)}</b>`}<div><h4>${g.n}</h4><span>${g.j}. Référent : ${g.r}</span></div></header>
       <div class="lig"><span>Agrément</span><b>${g.m} mois sur 24</b></div><div class="jauge"><i class="growx" style="width:${g.m / 24 * 100}%"></i></div>
       <div class="lig"><span>Compétences acquises</span><b>${g.c} %</b></div><div class="jauge"><i class="growx" style="width:${g.c}%"></i></div>
       <h5>Freins à l’emploi</h5><ul class="fr">${Object.entries(g.f).map(([k, e]) => `<li><span>${k}</span><button data-frein="${k}" data-e="${e}" aria-label="${k} : ${etats[e]}. Passer à l’état suivant">${etats[e]}</button></li>`).join('')}</ul>
@@ -58,7 +58,7 @@
       return `<div class="duo sig"><ul class="gens">${S.docs.map((x, i) => { const r = x.s.filter(v => !v).length; return `<li><button data-doc="${i}" aria-pressed="${i === S.doc}"><b>${x.t}</b><span>${x.p}</span><em class="${r ? '' : 'ok'}">${r ? `${r} signature${r > 1 ? 's' : ''} attendue${r > 1 ? 's' : ''}` : 'Définitif'}</em></button></li>`; }).join('')}</ul>
       <div class="card papier"><h4>${d.t}</h4>${d.x.map(p => `<p>${p}</p>`).join('')}
       <div class="sigs">${qui.map((q, i) => `<div><span>${q}</span>${d.s[i] ? (d.img && d.img[i] ? `<img alt="Signature de ${q}" src="${d.img[i]}">` : `<b class="man">${q}</b>`) : '<i>Pas encore signé</i>'}</div>`).join('')}</div>
-      ${k < 0 ? `<p class="tampon">${ico('check')}Définitif, rangé dans le dossier</p>` : `<div class="pad"><label for="pad">${k ? 'Passez l’appareil à' : 'À vous de signer,'} <b>${qui[k]}</b></label><canvas id="pad" role="img" aria-label="Cadre de signature"></canvas><div class="acts"><button class="b1" data-signer disabled>Enregistrer ma signature</button><button class="b2" data-nom>Écrire mon nom</button><button class="b2" data-efface aria-label="Effacer le trait">${ico('undo-2')}</button></div></div>`}</div></div>`;
+      ${k < 0 ? `<p class="tampon">${ico('check')}Définitif, rangé dans le dossier</p>` : `<div class="pad"><label for="pad">${k ? 'Passez l’appareil à' : 'À vous de signer,'} <b>${qui[k]}</b></label><canvas id="pad" role="img" aria-label="Cadre de signature"></canvas><div class="acts"><button class="b1" data-signer disabled>Enregistrer ma signature</button><button class="b2" data-nom>Utiliser le nom fictif</button><button class="b2" data-efface aria-label="Effacer le trait">${ico('undo-2')}</button></div></div>`}</div></div>`;
     },
     bilans: () => {
       const D = { 6: [3, 2, 2, 3], 12: [8, 5, 4, 5] }[S.per], C = ['Emploi durable', 'Emploi de transition', 'Sortie positive', 'Autre sortie'], T = D.reduce((a, b) => a + b), dyn = Math.round((T - D[3]) / T * 100), mx = Math.max(...D), real = { 6: 11.8, 12: 12.6 }[S.per], pc = Math.round(real / S.etp * 100);
@@ -86,6 +86,7 @@
     if (S.page === 'suivi') { $('#tri').value = S.tri; liste(); }
     if (S.page === 'signatures') pad();
     if (S.page === 'agenda') S.rdv.forEach(r => { delete r.neuf; });
+    syncGuide();
     if (!anim || calm || first) { first = false; return; }
     gsap.fromTo(view, { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: .3, clearProps: 'all' });
     const g = view.querySelectorAll('.grow'), h = view.querySelectorAll('.growx');
@@ -135,16 +136,108 @@
   const themes = { classique: 'Classique', epure: 'Épuré', lumineux: 'Lumineux', verre: 'Verre', sombre: 'Sombre' };
   const looks = () => { $('#looks').innerHTML = Object.entries(themes).map(([k, t]) => `<button data-look="${k}" aria-pressed="${app.dataset.look === k}" aria-label="Thème ${t}" title="${t}"><i class="${k}"></i></button>`).join(''); };
 
-  const pas = [['tableau', 'Commencez par ce qui demande votre attention aujourd’hui.'], ['suivi', 'Ouvrez un dossier, puis cliquez sur l’état d’un frein pour le faire avancer.'], ['agenda', 'Ajoutez un rendez-vous : il compte aussitôt dans le tableau de bord.'], ['signatures', 'Signez le compte rendu, puis passez l’appareil à la personne suivante.'], ['bilans', 'Changez la période ou les ETP conventionnés : le bilan se recalcule.']];
-  let t = -1;
-  const tour = () => {
-    const fin = t >= pas.length; if (fin) t = -1;
-    $('#t-n').textContent = t < 0 ? '' : `${t + 1} sur ${pas.length}`;
-    $('#t-txt').textContent = t < 0 ? (fin ? 'Vous avez vu l’essentiel. La démo reste ouverte.' : 'Une visite en cinq étapes, ou explorez librement.') : pas[t][1];
-    $('#t-go').textContent = t < 0 ? (fin ? 'Revoir la visite' : 'Commencer la visite') : t === pas.length - 1 ? 'Terminer' : 'Étape suivante';
-    $('#tour').style.setProperty('--t', t < 0 ? 0 : (t + 1) / pas.length); if (t >= 0) go(pas[t][0]);
+  // La visite utilise les vrais écrans de la démo, y compris en navigation libre.
+  const steps = [
+    ['tableau', 'Repérez une échéance', 'L’agrément de Lina se termine dans trois mois. Ouvrez son alerte pour préparer la suite.', '[data-open="0"]'],
+    ['suivi', 'Levez un frein à l’emploi', 'Lina a trouvé un moyen de transport. Cliquez sur l’état de sa mobilité pour passer à « Résolu ».', '[data-frein="Mobilité"]'],
+    ['agenda', 'Préparez le prochain entretien', 'Planifiez un rendez-vous avec Lina. Il sera aussitôt comptabilisé sur le tableau de bord.', '[data-add]'],
+    ['signatures', 'Faites signer le compte rendu', 'Utilisez les noms fictifs de Lina et de Camille, puis enregistrez chaque signature.', '[data-nom]'],
+    ['bilans', 'Mesurez les sorties vers l’emploi', 'Passez de douze à six mois pour comparer la part des sorties dynamiques.', '[data-per="6"]']
+  ];
+  const guide = $('#tour'), next = $('#t-go'), back = $('#t-back'), close = $('#t-close');
+  let guided = false, finished = false, current = 0;
+  let periodChanged = false;
+  function showGuide() {
+    $('.tour-anchor').scrollIntoView({block:'start', behavior:calm ? 'instant' : 'smooth'});
+    guide.focus({preventScroll:true});
+  }
+  function syncGuide() {
+    current = steps.findIndex(step => step[0] === S.page);
+    const [, title, description, selector] = steps[current];
+    let hint = description;
+    let target = view.querySelector(selector);
+    if (current === 0 && !target) {
+      hint = 'Le dossier de Lina est à jour. Explorez les autres alertes ou passez à la suite.';
+    } else if (current === 1) {
+      const person = S.gens[S.sel];
+      if (S.sel !== 0) {
+        hint = 'Consultez les freins de ' + person.n + ' ou sélectionnez Lina pour reprendre son exemple.';
+        target = view.querySelector('[data-sel="0"]');
+      } else if (person.f.Mobilité === 3) {
+        hint = 'Mobilité résolue. Vous pouvez maintenant fixer un entretien pour préparer la sortie de Lina.';
+        target = view.querySelector('[data-rdv]');
+      } else if (person.f.Mobilité < 2) {
+        hint = 'Cliquez sur le statut de la mobilité jusqu’à ce que le frein soit résolu.';
+      }
+    } else if (current === 2) {
+      if (S.add) {
+        hint = 'Choisissez un jour et une heure, puis ajoutez le rendez-vous à l’agenda.';
+        target = view.querySelector('#ev .b1');
+      } else if (S.rdv.length > initialAppointments) {
+        hint = 'Rendez-vous ajouté. Votre agenda compte maintenant ' + S.rdv.length + ' rendez-vous cette semaine.';
+        target = view.querySelector('.neuf');
+      }
+    } else if (current === 3) {
+      const pending = S.docs[S.doc].s.filter(v => !v).length;
+      if (pending === 1) hint = 'Une signature reste à recueillir. Utilisez le deuxième nom fictif pour finaliser le document.';
+      if (!pending) hint = 'Le document est signé et classé dans le dossier. Passez au bilan de votre structure.';
+      const save = view.querySelector('[data-signer]:enabled');
+      if (save) target = save;
+    } else if (current === 4) {
+      target = view.querySelector('[data-per][aria-pressed=false]');
+      hint = periodChanged ? 'Sur 6 mois, 7 sorties sur 10 sont dynamiques, contre 17 sur 22 sur l’année.' : 'Changez la période du bilan pour comparer la part des sorties dynamiques.';
+    }
+    app.querySelectorAll('.spotlight').forEach(el => el.classList.remove('spotlight'));
+    if (guided && target) target.classList.add('spotlight');
+    guide.classList.toggle('guiding',guided);
+    guide.style.setProperty('--t', guided ? (current + 1) / steps.length : 0);
+    $('#t-n').textContent = guided ? (current + 1) + ' / ' + steps.length : '';
+    $('#t-title').textContent = guided ? title : finished ? 'Visite terminée' : 'Démo interactive';
+    $('#t-txt').textContent = guided ? hint : finished ? 'Continuez librement ou présentez-nous les besoins de votre équipe.' : 'Essayez cinq actions du quotidien avec des données fictives.';
+    next.textContent = !guided ? finished ? 'Revoir la visite' : 'Commencer la visite' : current === steps.length - 1 ? 'Terminer' : 'Suivant';
+    back.hidden = !guided || current === 0;
+    close.hidden = !guided;
+    $('#recap').hidden = !finished;
+  }
+  const initialAppointments = S.rdv.length;
+  function start(step, fresh = false) {
+    guided = true;
+    finished = false;
+    if (fresh) {
+      periodChanged = false;
+      S.sel = 0; S.doc = 0; S.q = ''; S.add = false;
+    }
+    go(steps[step][0]);
+    showGuide();
+  }
+  document.addEventListener('click', e => {
+    const link = e.target.closest('a[data-start]');
+    if (!link || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    start(Number(link.dataset.start),true);
+  });
+  app.addEventListener('click', e => {
+    if (e.target.closest('[data-per]')) periodChanged = true;
+    if (!guided) return;
+    syncGuide();
+    if (e.target.closest('[data-go],[data-open],[data-rdv],[data-sel],[data-doc]')) {
+      $('.tour-anchor').scrollIntoView({block:'start'});
+    }
+  });
+  app.addEventListener('pointerup', e => { if (guided && e.target.id === 'pad') syncGuide(); });
+  next.onclick = () => {
+    if (!guided) return start(0,true);
+    if (current < steps.length - 1) return start(current + 1);
+    guided = false; finished = true; syncGuide();
+    $('#recap a').focus({preventScroll:true});
+    requestAnimationFrame(() => $('#recap').scrollIntoView({block:'center'}));
   };
-  $('#t-go').addEventListener('click', () => { t++; tour(); });
-  $('#reset').addEventListener('click', () => { S = neuf(); t = -1; app.dataset.look = 'classique'; looks(); tour(); show(false); toast('Démo réinitialisée'); });
-  looks(); tour(); show(false);
+  back.onclick = () => start(current - 1);
+  close.onclick = () => { guided = false; syncGuide(); next.focus(); };
+  $('#reset').onclick = () => {
+    S = neuf(); guided = finished = periodChanged = false;
+    app.dataset.look = 'classique'; looks(); show(false); toast('Démo réinitialisée'); showGuide();
+  };
+  looks(); show(false);
+  if(location.hash === '#demo') start(0, true);
 }
