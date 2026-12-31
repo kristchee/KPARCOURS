@@ -99,7 +99,18 @@ if (window.gsap) gsap.defaults({ ease: 'power3.out', duration: .5 });
   addEventListener('scroll', scrolled, {passive:true}); scrolled();
   document.addEventListener('click', e => {
     if (!e.target.closest('.bar')) close();
-    if (e.target.closest('[data-start]')) stop();
+    if (e.target.closest('[data-start]')) return stop();
+    const link = e.target.closest('a[href^="#"]');
+    if (!link || calm || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+    const target = document.getElementById(link.hash.slice(1));
+    if (!target) return;
+    e.preventDefault();
+    if (location.hash !== link.hash) history.pushState(null, '', link.hash);
+    target.scrollIntoView({behavior:'smooth'});
+    if (target !== document.body) {
+      if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
+      target.focus({preventScroll:true});
+    }
   });
 
   const bg = $('#burger'), menu = $('#menu'), close = () => { menu.classList.remove('open'); bg.setAttribute('aria-expanded', false); };

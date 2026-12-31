@@ -230,7 +230,7 @@
     if (current < steps.length - 1) return start(current + 1);
     guided = false; finished = true; syncGuide();
     $('#recap a').focus({preventScroll:true});
-    requestAnimationFrame(() => $('#recap').scrollIntoView({block:'center'}));
+    requestAnimationFrame(() => $('#recap').scrollIntoView({block:'center', behavior:calm ? 'instant' : 'smooth'}));
   };
   back.onclick = () => start(current - 1);
   close.onclick = () => { guided = false; syncGuide(); next.focus(); };
@@ -239,5 +239,18 @@
     app.dataset.look = 'classique'; looks(); show(false); toast('Démo réinitialisée'); showGuide();
   };
   looks(); show(false);
-  if(location.hash === '#demo') start(0, true);
+  // Attendre la restauration de la position de défilement du navigateur.
+  function openSharedDemo() {
+    if (location.hash !== '#demo') return;
+    guided = true;
+    finished = false;
+    go('tableau');
+    requestAnimationFrame(() => {
+      if (location.hash !== '#demo') return;
+      guide.focus({preventScroll:true});
+      $('.tour-anchor').scrollIntoView({block:'start', behavior:'instant'});
+    });
+  }
+  window.addEventListener('pageshow', event => { if (!event.persisted) openSharedDemo(); });
+  window.addEventListener('hashchange', openSharedDemo);
 }

@@ -6,7 +6,7 @@ Site statique : ouvrir `index.html`, ou déposer le dossier tel quel chez un hé
 - `js/demo.js` : démo de l'application (données fictives, rien n'est enregistré)
 - `js/sections.js` : évaluation, bilan, droits, assistant, message de contact
 - `css/site.css` : couleurs et mise en page ; `css/police.css` : police DM Sans intégrée (licence OFL)
-- `vendor/` : GSAP 3.13 et ScrollTrigger
+- `vendor/` : GSAP 3.13. Les diapositives du bilan apparaissent avec IntersectionObserver
 
 Les animations se coupent quand le visiteur demande moins de mouvement dans son système.
 

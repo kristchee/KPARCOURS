@@ -269,3 +269,5 @@ h1 span {color:var(--petrol)}
   .open-profile {width:30px;height:30px;flex:none}
   .fiche #f-freins b {font-size:11px;padding-inline:6px}
 }
+/* Le chargement initial et les recalculs de la page conservent l’ancre active. */
+html {scroll-behavior:auto}

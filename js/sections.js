@@ -28,12 +28,21 @@
     ['Les freins à l’emploi identifiés et levés', `<div class="hb">${bars([['Mobilité', 14], ['Logement', 9], ['Santé', 7], ['Numérique', 11]], 14)}</div>`],
     ['Sorties par catégorie', `<div class="hb">${bars([['Emploi durable', 8, 'var(--petrol)'], ['Transition', 5, 'var(--coral)'], ['Positive', 4, 'var(--blue)'], ['Autre', 5, '#a9b8cc']], 8)}</div>`]
   ].map(([t, h]) => `<article><h3>${t}</h3>${h}</article>`).join('');
-  if (!calm && window.ScrollTrigger) {
-    gsap.registerPlugin(ScrollTrigger);
-    gsap.matchMedia().add('(min-width: 1000px)', () => {
-      const a = gsap.utils.toArray('#deck article'), d = $('#deck');
-      gsap.from(a, { x: i => (1.5 - i) * d.clientWidth * .235, y: i => i * -7, rotate: i => (i - 1.5) * 2.4, ease: 'none', scrollTrigger: { trigger: d, start: 'top 92%', end: 'top 38%', scrub: .6 } });
-    });
+  // Déplier les diapositives à leur apparition, sans modifier la position de la page.
+  if (!calm && 'IntersectionObserver' in window) {
+    const deck = $('#deck');
+    const observer = new IntersectionObserver(entries => {
+      if (!entries[0].isIntersecting) return;
+      observer.disconnect();
+      if (matchMedia('(min-width: 1000px)').matches) {
+        gsap.from('#deck article', {
+          x: i => (1.5 - i) * deck.clientWidth * .17,
+          y: i => 24 - i * 5, rotate: i => (i - 1.5) * 2.4,
+          duration: .85, stagger: .045, clearProps: 'transform'
+        });
+      }
+    }, {threshold:.1});
+    observer.observe(deck);
   }
 
   // --- Postes et droits
